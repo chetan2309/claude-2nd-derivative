@@ -75,6 +75,7 @@ The dashboard will open in your default web browser.
 ### Single Ticker Analysis
 
 1. Enter a ticker symbol in the sidebar
+   - For Indian equities, you can enter either `RELIANCE`/`TCS` or Yahoo-formatted symbols like `RELIANCE.NS` and `TCS.BO`
 2. Select your preferred timeframe and data period
 3. Adjust calculation parameters as needed:
    - Smoothing type (EMA/SMA) and period

@@ -74,8 +74,6 @@ class DataFetcher:
         
         # Fetch from yfinance
         try:
-            ticker_obj = yf.Ticker(ticker)
-            
             # Map timeframe to yfinance interval
             interval_map = {
                 "1d": "1d",
@@ -83,13 +81,24 @@ class DataFetcher:
                 "1mo": "1mo"
             }
             interval = interval_map.get(timeframe, "1d")
-            
-            # Fetch data
-            df = ticker_obj.history(period=period, interval=interval)
+
+            # Try ticker and exchange-qualified variants.
+            # Yahoo Finance generally needs suffixes (e.g. .NS/.BO) for Indian listings.
+            resolved_ticker = ticker
+            df = pd.DataFrame()
+            for candidate in self._candidate_tickers(ticker):
+                ticker_obj = yf.Ticker(candidate)
+                df = ticker_obj.history(period=period, interval=interval)
+                if not df.empty:
+                    resolved_ticker = candidate
+                    break
             
             if df.empty:
                 print(f"No data returned for {ticker}")
                 return None
+
+            if resolved_ticker != ticker:
+                print(f"Resolved {ticker} to {resolved_ticker}")
             
             # Clean column names
             df.columns = [col.lower() for col in df.columns]
@@ -106,6 +115,21 @@ class DataFetcher:
         except Exception as e:
             print(f"Error fetching data for {ticker}: {e}")
             return None
+
+    def _candidate_tickers(self, ticker: str) -> list[str]:
+        """Return candidate Yahoo Finance tickers for the provided symbol."""
+        normalized = ticker.strip().upper()
+        candidates = [normalized]
+
+        # If user already specified an exchange suffix, don't alter it.
+        if "." not in normalized:
+            candidates.extend([
+                f"{normalized}.NS",  # NSE India
+                f"{normalized}.BO",  # BSE India
+            ])
+
+        # De-duplicate while preserving order
+        return list(dict.fromkeys(candidates))
     
     def fetch_multiple(
         self, 
